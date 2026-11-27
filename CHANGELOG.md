@@ -7,6 +7,10 @@ and the versions follow [Semantic Versioning](https://semver.org/). While the ve
 
 ## [Unreleased]
 
+### Fixed
+
+- A plugin that wields a second ring or bracelet puts it on the free finger or wrist, as a double-click does. It used to aim at the right one every time and take off what was there.
+
 ## [0.5.4] - 2026-12-19
 
 ### Added

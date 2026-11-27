@@ -2556,3 +2556,45 @@ fn a_click_in_the_world_selects_as_the_mouse_and_the_object_going_away_clears_as
     assert_eq!(game.selected, None);
     assert_eq!(game.selection_source, SelectionSource::Client);
 }
+
+/// A plugin's wield of a ring with one finger taken goes on the free finger, as the client's
+/// own double-click does, instead of aiming at the taken one and taking that ring off.
+#[test]
+fn a_plugins_wield_of_a_second_ring_goes_on_the_free_finger() {
+    use pyreal_client_contract::view::InventoryIntent;
+    use pyreal_client_model::weenie::Weenie;
+    use pyreal_rules::slots::loc;
+    const PLAYER: ObjectId = ObjectId(0x5000_0001);
+    const RING: ObjectId = ObjectId(0x8000_0010);
+    for (worn, free) in [
+        (loc::FINGER_WEAR_RIGHT, loc::FINGER_WEAR_LEFT),
+        (loc::FINGER_WEAR_LEFT, loc::FINGER_WEAR_RIGHT),
+    ] {
+        let mut game = pyreal_client_model::World::new();
+        game.player = Some(PLAYER);
+        game.tables.weenies.insert(PLAYER, Weenie::new(PLAYER));
+        game.tables.inventories.insert(
+            PLAYER,
+            pyreal_client_model::objects::ObjectInventory::new(PLAYER),
+        );
+        let mut ring = Weenie::new(RING);
+        ring.pwd.name = "Ring".to_owned();
+        ring.pwd.container_id = Some(PLAYER);
+        ring.pwd.valid_locations = Some(loc::FINGER_WEAR);
+        game.tables.weenies.insert(RING, ring);
+        game.inventory_mask = worn;
+        let mut inter = Interaction::new();
+        inter.queue_on_behalf(vec![UiRequest::Inventory(InventoryIntent::Wield {
+            item: RING,
+        })]);
+        inter.run_ui_requests(&mut game, true, ServerTime(1.0));
+        assert!(
+            inter.pending_requests().iter().any(|r| matches!(
+                r,
+                Request::GetAndWieldItem(m) if m.item == RING && m.slot == free
+            )),
+            "worn {worn:#x}: the ring goes on {free:#x}: {:?}",
+            inter.pending_requests()
+        );
+    }
+}

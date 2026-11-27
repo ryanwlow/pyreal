@@ -1626,17 +1626,10 @@ feedback,channel: 0x1A, text},
                 return if valid & loc::CLOTHING != 0 {
                     game.auto_wear(req, out, item, whole, now, true).is_ok()
                 } else {
-                    game.auto_wield(
-                        req,
-                        out,
-                        item,
-                        SlotSide::Null,
-                        true,
-                        true,
-                        false,
-                        whole,
-                        now,
-                    )
+                    // `other_side` on, as the client's own double-click (`auto_sort`) has it,
+                    // so a second ring or bracelet goes on the free finger or wrist instead of
+                    // taking the first one's place.
+                    game.auto_wield(req, out, item, SlotSide::Null, true, true, true, whole, now)
                 };
             }
         };
