@@ -1075,6 +1075,10 @@ pub struct Native {
     moved_out: Vec<u32>,
     /// Requests asked since the last tick, each carried out once.
     asks: Vec<Ask>,
+    /// The loot profile a meta's `/vt loot load` chose, read on the next frame: reading and
+    /// compiling a profile can take longer than a plugin's turn, and the meta's line runs inside
+    /// the Metas runner's.
+    loot_load_later: Option<String>,
     /// The frame clock the engine reads, set each frame; none when it was given another.
     frames: Option<Arc<FrameClock>>,
     /// Auto-Loot's and Auto-Sell's share of the frames.
@@ -1527,6 +1531,7 @@ impl Native {
             player_cast_at: None,
             moved_out: Vec::new(),
             asks,
+            loot_load_later: None,
             frames: None,
             looting,
             scribe: scribe::Desk::default(),
@@ -2391,6 +2396,15 @@ impl Native {
         self.keep_settings("Auto-Buff")
     }
 
+    /// The loot profile a meta chose since the last frame, read now (see `loot_load_later`).
+    pub(crate) fn load_loot_later(&mut self) {
+        if let Some(file) = self.loot_load_later.take() {
+            if let Err(why) = self.set_loot(LootChange::Profile(Some(file))) {
+                self.tell(why);
+            }
+        }
+    }
+
     /// Tell the player `line` in the chat, as the engine's own lines are.
     pub fn tell(&mut self, line: String) {
         self.world.told.push(line);
@@ -2844,6 +2858,7 @@ impl Native {
         self.nav_frame(frame);
         self.say(frame, policy);
         self.login_start_step();
+        self.load_loot_later();
         for ask in std::mem::take(&mut self.asks) {
             self.carry_ask(ask);
         }

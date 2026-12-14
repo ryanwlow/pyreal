@@ -1059,7 +1059,11 @@ impl Native {
                 )
             });
         };
-        self.set_loot(super::LootChange::Profile(Some(file.clone())))?;
+        if let Some(why) = self.refusal(BotFeature::Loot) {
+            return Err(why);
+        }
+        // Read on the next frame, outside the plugin turn that asked (see `loot_load_later`).
+        self.loot_load_later = Some(file.clone());
         Ok(format!("Auto-Loot loots by {file}."))
     }
 

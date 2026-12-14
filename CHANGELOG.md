@@ -7,6 +7,10 @@ and the versions follow [Semantic Versioning](https://semver.org/). While the ve
 
 ## [Unreleased]
 
+### Fixed
+
+- A meta line that loads a loot profile (`/vt loot load`) no longer stops the meta. Reading a real profile takes longer than a plugin's turn, so Auto-Loot now reads it at the start of the next frame. A missing profile or a refusal is still answered at once.
+
 ## [0.5.4] - 2026-12-19
 
 ### Added

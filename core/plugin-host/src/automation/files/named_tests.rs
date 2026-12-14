@@ -537,3 +537,27 @@ fn with_no_settings_folder_nothing_is_offered() {
     assert_eq!(n.named_folder(Kind::Layout), None);
     assert!(n.named(Kind::Profile, Act::Save, None).is_err());
 }
+
+#[test]
+fn a_metas_loot_load_is_read_on_the_next_frame_not_in_the_metas_turn() {
+    let s = Scratch::new("loot-later");
+    write(&s.0.join("Thistledown/Loot/Rares.utl"), "UTL\n1\n0\n");
+    write(&s.0.join("Thistledown/Loot/Hunt.utl"), "UTL\n1\n0\n");
+    write(
+        &files(&s.0).character_path(),
+        "format = 1\n[auto_loot]\nprofile = \"Rares.utl\"\n",
+    );
+    let mut n = login(&s.0);
+    assert_eq!(
+        n.loot_load("hunt"),
+        Ok("Auto-Loot loots by Hunt.utl.".into())
+    );
+    // The meta's turn only names it; the profile in use is still the old one.
+    assert_eq!(n.loot_profile().as_deref(), Some("Rares.utl"));
+    n.load_loot_later();
+    assert_eq!(n.loot_profile().as_deref(), Some("Hunt.utl"));
+    // Nothing waits after it.
+    n.load_loot_later();
+    assert_eq!(n.loot_profile().as_deref(), Some("Hunt.utl"));
+    assert!(n.loot_load("nowhere").is_err());
+}
