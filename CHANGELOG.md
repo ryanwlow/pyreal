@@ -7,6 +7,10 @@ and the versions follow [Semantic Versioning](https://semver.org/). While the ve
 
 ## [Unreleased]
 
+### Fixed
+
+- With the HUDs unlocked, dragging a plugin's HUD moves it smoothly. The press used to also reach the world, where a left drag turns the camera, so the HUD moved only a few pixels at a time. A plugin HUD standing over the game's own HUD, such as the radar, can now be taken hold of and moved there too. A window over it still keeps the pointer.
+
 ## [0.5.4] - 2026-12-19
 
 ### Added

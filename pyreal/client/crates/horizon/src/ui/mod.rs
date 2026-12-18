@@ -985,6 +985,11 @@ impl HorizonUi {
                 ctx.input
                     .occluders
                     .extend(self.windows.plugins.ui.choice_rect(&p));
+                // While the HUDs are unlocked the plugins' HUDs, as last drawn, are over the
+                // HUD's own elements too: a press there takes hold of one to move it.
+                ctx.input
+                    .occluders
+                    .extend(self.windows.plugins.unlocked_at.iter().copied());
                 // The plugins' labels in the world and Sense's marks, under the whole HUD.
                 self.windows.plugins.labels(&mut p);
                 self.hud

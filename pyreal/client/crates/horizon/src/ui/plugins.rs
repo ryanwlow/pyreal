@@ -55,6 +55,10 @@ pub struct PluginSeat {
     /// The HUD the player is moving while the HUDs are unlocked, by its name in the layout, and
     /// where on it the press took hold.
     moving: Option<(String, (f32, f32))>,
+    /// Where the plugins' HUDs were last frame while the HUDs were unlocked (empty otherwise):
+    /// over the HUD's own elements, so a press there takes hold of a HUD rather than being
+    /// taken by the element under it (a plugin's minimap over the radar).
+    pub unlocked_at: Vec<Rect>,
     /// Where the plugin windows over the screens before the world were last frame: over the
     /// screen's own controls.
     pregame_over: Vec<Rect>,
@@ -212,12 +216,8 @@ impl PluginSeat {
         // Weighed where the pointer is on the screen, before a HUD's placement lends it the
         // pointer in its own frame.
         let (mx, my) = ctx.input.mouse;
-        let covered = ctx
-            .input
-            .occluders
-            .iter()
-            .chain(game)
-            .any(|r| r.contains(mx, my));
+        let under_window = ctx.input.occluders.iter().any(|r| r.contains(mx, my));
+        let covered = under_window || game.iter().any(|r| r.contains(mx, my));
         let unlocked = self.frame.huds_unlocked;
         let mut rects = Vec::new();
         let mut placed = Vec::new();
@@ -249,8 +249,23 @@ impl PluginSeat {
             rects.push(shown);
             placed.push((name, shown));
         }
+        self.unlocked_at = if unlocked && !editing {
+            rects.clone()
+        } else {
+            Vec::new()
+        };
         if unlocked && !editing {
-            self.move_huds(p, ctx, layout, &placed, covered);
+            // Unlocked, moving the plugins' HUDs is what the player is doing: one standing over
+            // the game's own HUD elements (a plugin's minimap over the radar) is taken hold of
+            // there too. Only a window over it keeps the pointer.
+            self.move_huds(p, ctx, layout, &placed, under_window);
+            // The pointer over an unlocked HUD, or holding one, is the interface's: a press there
+            // must not also go to the world, where a left drag turns the camera and takes the
+            // pointer away from the HUD after a few pixels.
+            if self.moving.is_some() || (!under_window && rects.iter().any(|r| r.contains(mx, my)))
+            {
+                ctx.hot = true;
+            }
         } else {
             self.moving = None;
         }
